@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "labels": [
+    "dependencies"
+  ],
+  "packageRules": [
+    {
+      "description": "Batch Go module bumps into one PR",
+      "matchManagers": [
+        "gomod"
+      ],
+      "groupName": "go modules"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track the CLI tool versions pinned in 'go install' CI steps (gosec, staticcheck, govulncheck)",
+      "matchStrings": [
+        "go install (?<depName>\\S+?)@(?<currentValue>v\\S+)"
+      ],
+      "datasourceTemplate": "go",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ]
+    }
+  ]
+}

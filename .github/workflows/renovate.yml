@@ -1,0 +1,41 @@
+name: Renovate
+
+# Self-hosted Renovate (Mozilla Public License 2.0); no third-party SaaS app.
+# It reads renovate.json and opens dependency-update PRs on the schedule below.
+# No second time window is configured in renovate.json: delayed scheduled jobs
+# and manual runs must still be allowed to create update branches.
+#
+# Uses the built-in GITHUB_TOKEN, so no PAT or extra secret is required.
+# Caveat: PRs opened with GITHUB_TOKEN do not trigger the CI workflow (GitHub
+# blocks workflow-from-workflow recursion). To run checks on a Renovate PR,
+# close and reopen it, or push an empty commit.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:       # allow manual runs from the Actions tab
+
+permissions:
+  contents: write        # create branches for update PRs
+  pull-requests: write   # open the PRs
+  issues: write          # maintain the Dependency Dashboard issue
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Self-hosted Renovate
+        uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
+        with:
+          renovate-version: 45.24.7 # renovate
+          token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}

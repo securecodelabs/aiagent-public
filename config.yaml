@@ -1,0 +1,63 @@
+# Default configuration — runs against a local model out of the box (LM Studio at the
+# base_url below), so no API key is needed. A gitignored config.yaml.local next to this
+# file, if present, overrides any of these values; it is optional — use it only for a
+# hosted provider's API key or any local tuning you don't want committed.
+
+openai:
+  api_key: ""          # no key needed for the local server below; set it (or OPENAI_API_KEY) only for a hosted provider like OpenAI
+  model: "qwen/qwen3.5-9b"   # a model the local server serves; used by all three roles
+  executor_model: ""   # optional: override the model for the ReAct executor (the token-heavy role); empty = use `model`
+  verifier_model: ""   # optional: override the model for the LLM verifier; empty = use `model`
+  base_url: "http://localhost:1234/v1"  # local OpenAI-compatible endpoint (LM Studio); clear it to use hosted OpenAI
+  temperature: 0.0            # default sampling temperature for both roles
+  executor_temperature: 0.4 # warmer executor avoids greedy repetition loops on long output; empty = use `temperature`
+  verifier_temperature: 0.0 # keep the judge cold for deterministic verdicts; empty = use `temperature`
+  max_tokens: 32768     # hard provider-enforced cap on tokens generated per response (0 = no cap); bounds runaway output, but leaves headroom for the structured report/analysis so they don't truncate mid-JSON
+  timeout: "300s"      # per-request HTTP timeout; local models need headroom — a big-transcript verifier/analyst call (~12k input tokens) can take >120s to return the first token on a small local model
+
+agent:
+  workspace_dir: "/tmp/aiagent" # base dir; each goal gets its own subdir <workspace_dir>/<goal-id> and the shell runs there by default, so a goal's files stay contained
+  max_attempts_per_goal: 3   # ReAct run -> verify -> retry loop cap, per goal (extra attempts mostly pad, so keep it modest)
+  max_steps: 24              # max chat-model/tool steps within one ReAct run
+  min_steps: 0               # global floor: min DISTINCT tool commands before a goal may complete (0 = off; override per-goal in goals.yaml)
+  max_rate_limit_retries: 10 # consecutive retry-waits per model call before giving up on the goal — covers HTTP 429 rate limits and transient connection blips (a refused/timed-out dial, a dropped connection)
+  llm_call_pause: "0.1s"     # pause before every model call to smooth request bursts (local models need little)
+  max_transcript_bytes: 80000 # cap on the transcript embedded in verifier/analyst prompts (~1 token per 4 bytes); keeps a long goal's accumulated tool output from overflowing the model context (0 = no cap). Raise it if your model has a large context window
+  max_tool_call_repeats: 6    # allow a tool this many identical consecutive calls, then short-circuit with a nudge instead of executing; stops the identical-call loops small models fall into (0 = disabled)
+
+tools:
+  shell:
+    timeout: "240s"           # per-command timeout
+    max_output_bytes: 16000   # stdout/stderr truncation per stream, protects the model context and caps transcript growth
+  search:
+    max_results: 10
+    timeout: "60s"
+    region: "wt-wt"
+
+analysis:
+  enabled: true          # after each verified goal, an analyst LLM writes a cumulative analysis (adds one model call per goal)
+  model: ""              # empty -> openai.model
+  dir: "/tmp/aiagent/analysis"   # per-goal analysis written to <dir>/<goal-id>.md; carried forward to later goals, not printed
+
+report:
+  files:
+    - {label: "Summary", path: "/tmp/aiagent/write-summary/output.md"}
+
+rag:
+  # Optional reference collection, disabled by default. Configure your own sources.
+  enabled: false
+  qdrant_url: "localhost:6334"        # Qdrant gRPC endpoint (a http:// scheme is tolerated and stripped)
+  collection_name: "reference_docs"     # Qdrant collection holding the corpus chunks
+  # The embedding model is served by openai.base_url (LM Studio). Ingest and query
+  # MUST use the same model + dimension: the collection is created with a fixed
+  # vector size, so changing either means `make ingest REBUILD=1` and re-ingesting.
+  embedding_model: "text-embedding-nomic-embed-text-v1.5"
+  embedding_dims: 768                 # must equal what embedding_model actually returns (verified at ingest)
+  top_k: 5                            # chunks returned per retrieval; keep small to bound transcript growth
+  max_chars_per_doc: 1500             # clip each returned chunk in the tool output (a second context bound)
+  corpus_dir: "./corpus"              # where the collector clones repos / writes pages, and the ingester reads from
+  chunk_size: 1200                    # markdown-aware split size, in runes (code blocks are never cut mid-block)
+  chunk_overlap: 150                  # runes of overlap between adjacent chunks; must be < chunk_size
+  # Optional source schema (no material is downloaded by default):
+  # - {kind: "git", url: "https://github.com/golang/website", license: "verify-upstream-terms", subdir: "_content/doc"}
+  sources: []

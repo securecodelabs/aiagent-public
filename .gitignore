@@ -1,0 +1,21 @@
+# Build output
+bin/
+
+# RAG corpus: web-collected material (git clones / fetched pages), rebuilt by
+# `make ingest`; large and not our source to commit.
+corpus/
+
+# Test and coverage artifacts
+*.test
+*.out
+coverage.html
+
+# Local secrets / overrides (committed config.yaml stays key-free)
+.env
+*.local.yaml
+*.yaml.local
+
+# Editor/IDE
+.idea/
+.vscode/
+*.swp

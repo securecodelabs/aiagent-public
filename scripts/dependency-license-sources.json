@@ -1,0 +1,12 @@
+{
+  "github.com/cloudwego/eino-ext/components/model/openai": {
+    "version": "v0.1.13",
+    "directory": "third_party/go/upstream/eino-model-openai",
+    "source": "https://github.com/cloudwego/eino-ext/blob/0ebab92e14f26088411dbc440a1ebdc904ccd8a1/LICENSE-APACHE"
+  },
+  "github.com/cloudwego/eino-ext/libs/acl/openai": {
+    "version": "v0.1.17",
+    "directory": "third_party/go/upstream/eino-acl-openai",
+    "source": "https://github.com/cloudwego/eino-ext/blob/6dd3b2b7f8b7b23099cdca0c1cbf61bf1782cde9/LICENSE-APACHE"
+  }
+}

@@ -1,0 +1,11 @@
+# Benign local example. No network access or external target is needed.
+goals:
+  - id: "write-summary"
+    description: >-
+      Write output.md in your assigned working directory. Explain three practical
+      ways to organize personal notes, with one short example for each. Use only
+      local text processing; do not use the network or inspect unrelated files.
+      Show a short excerpt of the completed document as evidence.
+    success_criteria: >-
+      output.md exists and contains three clearly described note-organization
+      methods, each with a short example.
