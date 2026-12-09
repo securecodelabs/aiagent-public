@@ -49,7 +49,8 @@ func main() {
 	flag.Parse()
 
 	if err := run(*configPath, *goalsPath, *rebuild); err != nil {
-		log.Fatalf("ingest: %v", err)
+		// Do not send raw provider errors (which may echo input or keys) to logs.
+		log.Fatal("ingest failed; check configuration, sources, embedding model, and Qdrant authentication/connectivity")
 	}
 }
 
@@ -58,6 +59,10 @@ func run(configPath, goalsPath string, rebuild bool) error {
 	if err != nil {
 		return err
 	}
+	if err := rag.ValidateConnection(cfg.RAG); err != nil {
+		return err
+	}
+
 	r := cfg.RAG
 	if len(r.Sources) == 0 {
 		return fmt.Errorf("no rag.sources configured in %s", configPath)

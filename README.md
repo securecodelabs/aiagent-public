@@ -7,17 +7,31 @@ The included example writes a short document using local text processing.
 
 ## Requirements and safety
 
-- Linux, Bash, Make, Python 3, and Go **1.26.12** or newer on a supported Go release.
+- Linux, Bash, Bubblewrap (`bwrap` with `--disable-userns` support), Make, Python 3,
+  and Go **1.26.12** or newer on a supported Go release.
+- Unprivileged user namespaces must be supported by the host security policy.
 - An OpenAI-compatible model server. The default configuration uses LM Studio at
   `http://localhost:1234/v1`; load the configured model before running the example.
 - Qdrant and a compatible embedding model are optional, for reference retrieval.
 
-**The shell tool runs with the application's privileges.** A working directory
-and prompt instructions are not a sandbox. Use a disposable, low-privilege
-environment without credentials or sensitive files. Review each goal first.
-The application logs tool arguments and sends tool output to the configured model;
-do not give it secrets. Output truncation limits model context, not process memory.
-These are known limitations of this experimental source snapshot.
+The shell tool requires a Bubblewrap sandbox and fails before model execution if
+isolation is unavailable. It mounts only the dedicated workspace for persistent
+writes, system binaries/libraries read-only, and private temporary, process, and
+device filesystems. It has no host network, inherited environment credentials,
+host home directory, or container-engine socket. Commands cannot select a working
+directory outside the workspace. All goals share that workspace; keep it limited
+to task data, without credentials, sockets, nested mounts, or unrelated files.
+
+Output capture is bounded in memory per stream. Host-side artifact readers and
+analysis writers reject symlinks, including parent-directory links; artifact reads
+are capped at 1 MiB. Diagnostic callbacks log lifecycle metadata, excluding tool
+arguments, results, model verdict text, and raw provider errors. Reports and model
+requests deliberately contain task content: review goals and data before use.
+
+This is an experimental assistant, not a VM or resource-quota system. Shell
+commands can still consume CPU, memory, processes, and workspace disk until their
+timeout. Use a disposable, low-privilege host with external resource limits.
+The parent application retains network access for the model and web-search tools.
 
 The public examples and prompts cover documentation and local data processing.
 No autonomous exploitation presets or collected third-party corpus are included.
@@ -25,12 +39,14 @@ No autonomous exploitation presets or collected third-party corpus are included.
 ## Build and test
 
 ```sh
+sudo apt-get install bubblewrap  # Debian/Ubuntu
 make check
 make build
 ```
 
 `make check` runs formatting checks, `go vet`, race-enabled unit tests, and
-dependency-license verification. Tests use synthetic fixtures and mocked model
+dependency-license verification, and Qdrant helper tests. Sandbox tests require a
+working Bubblewrap setup and do not silently skip. Tests use synthetic fixtures and mocked model
 responses; they do not need a model server or API key. Live-model integration
 tests are opt-in through `make test-integration` and may incur provider charges.
 
@@ -79,10 +95,33 @@ configured embedding endpoint. Corpus files are ignored by Git and are not part
 of this release. Changing the embedding model or dimensions requires rebuilding
 the collection. `make ingest REBUILD=1` deletes and recreates that collection.
 
-The existing `make qdrant` helper uses Docker and publishes Qdrant ports on all
-interfaces without configuring authentication. **Do not use it on a shared or
-exposed host.** Configure an isolated Qdrant service separately until that helper
-is hardened. On Windows, use WSL Containers for local Linux development.
+`make qdrant` creates a pinned Qdrant container with API-key authentication and
+publishes REST 6333 and gRPC 6334 on `127.0.0.1` only. Generate a key once and save
+it in your secret manager; reuse the same `QDRANT_API_KEY` for the helper, ingestion,
+and agent. For example, in a Linux shell:
+
+```sh
+export QDRANT_API_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+make qdrant
+make ingest
+```
+
+The helper defaults to Docker on Linux and WSL Containers on Windows:
+`python scripts/qdrant.py start` (or `stop`). It passes the key through the child
+environment rather than command arguments. Container administrators can inspect
+container environment values. `make qdrant-stop` removes only its managed container
+and preserves the `ragqdrant` data volume.
+
+An existing container with missing authentication, different credentials, an older
+image, or non-loopback ports is refused. Inspect it, back up needed data, and remove
+only its container explicitly before recreating it with the helper; do not delete
+the data volume. Remote Qdrant endpoints must use `https://host:6334` with a trusted
+TLS certificate and an API key. Plaintext is accepted only for loopback endpoints.
+
+On Windows, prefer WSL Containers for Linux development. If its namespace policy
+prevents Bubblewrap from starting, run the sandbox tests and agent in an existing
+WSL distribution that supports unprivileged user namespaces. Do not disable the
+sandbox or broaden host security policy to make an unsupported container work.
 
 ## CI and dependency maintenance
 
@@ -94,8 +133,7 @@ Renovate runs weekly or manually using the repository's `GITHUB_TOKEN` and a pin
 action and engine version. The repository must allow GitHub Actions to create pull
 requests. Pull requests created with this token do not automatically trigger
 another workflow; explicitly arrange CI validation before merging them. No
-automatic merge is configured. Runtime behavior of this automation can only be
-confirmed after the new repository exists.
+automatic merge is configured. Review the scheduled workflow results before relying on dependency updates.
 
 There is no automatic release or publication workflow. Preparing, testing, or
 pushing source does not publish binaries or create a release.

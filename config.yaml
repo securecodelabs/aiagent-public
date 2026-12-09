@@ -16,7 +16,7 @@ openai:
   timeout: "300s"      # per-request HTTP timeout; local models need headroom — a big-transcript verifier/analyst call (~12k input tokens) can take >120s to return the first token on a small local model
 
 agent:
-  workspace_dir: "/tmp/aiagent" # base dir; each goal gets its own subdir <workspace_dir>/<goal-id> and the shell runs there by default, so a goal's files stay contained
+  workspace_dir: "/tmp/aiagent" # base dir; each goal gets its own subdir <workspace_dir>/<goal-id> and the shell runs there by default, all goals share the sandbox workspace
   max_attempts_per_goal: 3   # ReAct run -> verify -> retry loop cap, per goal (extra attempts mostly pad, so keep it modest)
   max_steps: 24              # max chat-model/tool steps within one ReAct run
   min_steps: 0               # global floor: min DISTINCT tool commands before a goal may complete (0 = off; override per-goal in goals.yaml)
@@ -28,7 +28,7 @@ agent:
 tools:
   shell:
     timeout: "240s"           # per-command timeout
-    max_output_bytes: 16000   # stdout/stderr truncation per stream, protects the model context and caps transcript growth
+    max_output_bytes: 16000   # positive byte cap per stdout/stderr stream, applied while capturing output
   search:
     max_results: 10
     timeout: "60s"
@@ -46,7 +46,8 @@ report:
 rag:
   # Optional reference collection, disabled by default. Configure your own sources.
   enabled: false
-  qdrant_url: "localhost:6334"        # Qdrant gRPC endpoint (a http:// scheme is tolerated and stripped)
+  qdrant_url: "localhost:6334"        # gRPC; remote hosts require https:// (TLS)
+  qdrant_api_key: ""                  # required for RAG/ingest; set QDRANT_API_KEY instead of committing a key
   collection_name: "reference_docs"     # Qdrant collection holding the corpus chunks
   # The embedding model is served by openai.base_url (LM Studio). Ingest and query
   # MUST use the same model + dimension: the collection is created with a fixed

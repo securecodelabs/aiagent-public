@@ -9,6 +9,7 @@ corpus/
 *.test
 *.out
 coverage.html
+__pycache__/
 
 # Local secrets / overrides (committed config.yaml stays key-free)
 .env

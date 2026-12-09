@@ -18,13 +18,13 @@ func NewLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 }
 
-// NewCallbackHandler logs every tool invocation (with arguments truncated to
-// maxArgLen bytes) and each chat-model step of the ReAct agent.
-func NewCallbackHandler(log *slog.Logger, maxArgLen int) callbacks.Handler {
+// NewCallbackHandler logs lifecycle metadata only. Tool arguments, output,
+// prompts, and provider error bodies may contain secrets and are never logged.
+func NewCallbackHandler(log *slog.Logger) callbacks.Handler {
 	return callbackshelper.NewHandlerHelper().
 		Tool(&callbackshelper.ToolCallbackHandler{
 			OnStart: func(ctx context.Context, info *callbacks.RunInfo, input *tool.CallbackInput) context.Context {
-				log.Info("tool call", "tool", info.Name, "args", truncate(input.ArgumentsInJSON, maxArgLen))
+				log.Info("tool call", "tool", info.Name)
 				return ctx
 			},
 			OnEnd: func(ctx context.Context, info *callbacks.RunInfo, output *tool.CallbackOutput) context.Context {
@@ -32,7 +32,7 @@ func NewCallbackHandler(log *slog.Logger, maxArgLen int) callbacks.Handler {
 				return ctx
 			},
 			OnError: func(ctx context.Context, info *callbacks.RunInfo, err error) context.Context {
-				log.Warn("tool error", "tool", info.Name, "err", err)
+				log.Warn("tool error", "tool", info.Name)
 				return ctx
 			},
 		}).
@@ -43,11 +43,4 @@ func NewCallbackHandler(log *slog.Logger, maxArgLen int) callbacks.Handler {
 			},
 		}).
 		Handler()
-}
-
-func truncate(s string, max int) string {
-	if max <= 0 || len(s) <= max {
-		return s
-	}
-	return s[:max] + "...(truncated)"
 }

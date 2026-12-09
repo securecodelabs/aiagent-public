@@ -41,9 +41,24 @@ func run(configPath, goalsPath string) error {
 	if err != nil {
 		return err
 	}
+	if cfg.RAG.Enabled {
+		if err := rag.ValidateConnection(cfg.RAG); err != nil {
+			return err
+		}
+	}
 
 	logger := observability.NewLogger()
-	handler := observability.NewCallbackHandler(logger, 300)
+	handler := observability.NewCallbackHandler(logger)
+
+	// Shared holder for the current goal's working directory: the runner sets it
+	// per goal and the shell tool runs commands there by default. All goal
+	// directories remain accessible within the shared sandbox workspace.
+	workdir := &workspace.Dir{}
+
+	shellTool, err := tools.NewShellTool(cfg.Tools.Shell, cfg.Agent.WorkspaceDir, workdir)
+	if err != nil {
+		return fmt.Errorf("init shell tool: %w", err)
+	}
 
 	// The executor and verifier may run on different models (see
 	// openai.executor_model / verifier_model), so build each from its own
@@ -60,25 +75,16 @@ func run(configPath, goalsPath string) error {
 	// so it gets its own plain model. Both are paced to smooth request bursts.
 	execModel, err := llm.NewChatModel(ctx, execCfg, llm.WithoutParallelToolCalls())
 	if err != nil {
-		return fmt.Errorf("init executor chat model: %w", err)
+		return fmt.Errorf("executor model initialization failed; check model configuration")
 	}
 	execModel = llm.NewPacedModel(execModel, cfg.Agent.LLMCallPause, cfg.Agent.MaxRateLimitRetries, logger)
 
 	verifierModel, err := llm.NewChatModel(ctx, verifierCfg)
 	if err != nil {
-		return fmt.Errorf("init verifier chat model: %w", err)
+		return fmt.Errorf("verifier model initialization failed; check model configuration")
 	}
 	verifierModel = llm.NewPacedModel(verifierModel, cfg.Agent.LLMCallPause, cfg.Agent.MaxRateLimitRetries, logger)
 
-	// Shared holder for the current goal's working directory: the runner sets it
-	// per goal and the shell tool runs commands there by default, keeping each
-	// goal's files contained in its own directory.
-	workdir := &workspace.Dir{}
-
-	shellTool, err := tools.NewShellTool(cfg.Tools.Shell, workdir)
-	if err != nil {
-		return fmt.Errorf("init shell tool: %w", err)
-	}
 	searchTool, err := tools.NewSearchTool(ctx, cfg.Tools.Search)
 	if err != nil {
 		return fmt.Errorf("init search tool: %w", err)
@@ -96,7 +102,7 @@ func run(configPath, goalsPath string) error {
 	ragActive := false
 	if cfg.RAG.Enabled {
 		if docsTool, err := buildDocsTool(ctx, cfg); err != nil {
-			logger.Warn("rag knowledge base disabled for this run", "reason", err.Error())
+			logger.Warn("rag knowledge base disabled for this run")
 		} else {
 			toolset = append(toolset, docsTool)
 			ragActive = true
@@ -119,7 +125,7 @@ func run(configPath, goalsPath string) error {
 		logger.Info("analysis enabled", "model", analystCfg.Model, "dir", cfg.Analysis.Dir)
 		analystModel, err := llm.NewChatModel(ctx, analystCfg)
 		if err != nil {
-			return fmt.Errorf("init analyst chat model: %w", err)
+			return fmt.Errorf("analyst model initialization failed; check model configuration")
 		}
 		analystModel = llm.NewPacedModel(analystModel, cfg.Agent.LLMCallPause, cfg.Agent.MaxRateLimitRetries, logger)
 		analyst = agent.NewAnalyst(analystModel, cfg.Agent.MaxTranscriptBytes)
@@ -132,7 +138,8 @@ func run(configPath, goalsPath string) error {
 	runner := agent.NewRunner(executor, verifier, analyst, cfg.Agent, ragActive, workdir, cfg.Analysis.Dir, cfg.Report.Files, os.Stdout, logger)
 
 	if _, err := runner.Run(ctx, cfg.Goals); err != nil {
-		return err
+		// Provider/tool errors may echo requests, credentials, or task content.
+		return fmt.Errorf("agent run failed; check the last lifecycle event, model connectivity, and goal limits")
 	}
 	fmt.Println("\nAll goals achieved.")
 	return nil

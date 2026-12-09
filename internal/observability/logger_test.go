@@ -1,36 +1,34 @@
 package observability
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"github.com/cloudwego/eino/callbacks"
+	"github.com/cloudwego/eino/components"
+	"github.com/cloudwego/eino/components/tool"
+	"log/slog"
 	"strings"
 	"testing"
 )
 
-func TestTruncate(t *testing.T) {
-	tests := []struct {
-		name   string
-		in     string
-		max    int
-		want   string
-		suffix bool // whether the truncation marker is expected
-	}{
-		{"under limit", "short", 10, "short", false},
-		{"at limit", "exactly", 7, "exactly", false},
-		{"over limit", "abcdefgh", 3, "abc", true},
-		{"disabled", "anything", 0, "anything", false},
-		{"negative max", "anything", -5, "anything", false},
+func TestToolLogsExcludeSensitiveContent(t *testing.T) {
+	var output bytes.Buffer
+	h := NewCallbackHandler(slog.New(slog.NewTextHandler(&output, nil)))
+	info := &callbacks.RunInfo{Name: "bash", Component: components.ComponentOfTool}
+	ctx := context.Background()
+	h.OnStart(ctx, info, &tool.CallbackInput{ArgumentsInJSON: `{"command":"echo private-argument"}`})
+	h.OnEnd(ctx, info, &tool.CallbackOutput{Response: "private-result"})
+	h.OnError(ctx, info, errors.New("private-provider-error"))
+	got := output.String()
+	for _, secret := range []string{"private-argument", "private-result", "private-provider-error"} {
+		if strings.Contains(got, secret) {
+			t.Fatalf("sensitive content logged: %s", secret)
+		}
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := truncate(tt.in, tt.max)
-			if tt.suffix {
-				if !strings.HasPrefix(got, tt.want) || !strings.HasSuffix(got, "...(truncated)") {
-					t.Fatalf("truncate(%q,%d) = %q, want prefix %q + marker", tt.in, tt.max, got, tt.want)
-				}
-				return
-			}
-			if got != tt.want {
-				t.Fatalf("truncate(%q,%d) = %q, want %q", tt.in, tt.max, got, tt.want)
-			}
-		})
+	for _, event := range []string{"tool call", "tool done", "tool error", "tool=bash"} {
+		if !strings.Contains(got, event) {
+			t.Fatalf("missing lifecycle event %s", event)
+		}
 	}
 }

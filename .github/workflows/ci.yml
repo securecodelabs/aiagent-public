@@ -24,6 +24,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - name: Install sandbox runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bubblewrap
+      # Sandbox regression tests are mandatory; unsupported isolation fails CI.
       # Formatting, vet, race-enabled unit tests, and dependency notices.
       - run: make check
 

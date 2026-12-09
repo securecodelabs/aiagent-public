@@ -92,7 +92,7 @@ func (p *pacedModel) backoff(ctx context.Context, err error, retry int) error {
 	}
 	if isTransientConnError(err) {
 		p.log.Warn("model call connection error, waiting before retry",
-			"err", err.Error(), "backoff", connRetryBackoff, "retry", retry+1, "max", p.maxRetries)
+			"backoff", connRetryBackoff, "retry", retry+1, "max", p.maxRetries)
 		return wait(ctx, connRetryBackoff)
 	}
 	return err

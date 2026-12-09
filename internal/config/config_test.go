@@ -156,6 +156,7 @@ openai:
   api_key: "sk-test"
 rag:
   enabled: true
+  qdrant_api_key: "test-key"
   collection_name: "kb"
   embedding_dims: 384
   top_k: 8
@@ -177,6 +178,24 @@ rag:
 	}
 	if cfg.RAG.Sources[1].Kind != "page" || cfg.RAG.Sources[1].URL != "https://owasp.org/z" {
 		t.Fatalf("source 1 = %+v, want page/owasp url", cfg.RAG.Sources[1])
+	}
+}
+
+func TestQdrantKeyFromEnvironment(t *testing.T) {
+	t.Setenv("QDRANT_API_KEY", "environment-test-key")
+	cfg, err := load(t, validConfig+"\nrag:\n  qdrant_api_key: yaml-test-key\n", `{goals: [{id: "a", description: "x"}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.RAG.QdrantAPIKey != "environment-test-key" {
+		t.Fatal("environment key did not take precedence")
+	}
+}
+
+func TestRejectsUnboundedShellCapture(t *testing.T) {
+	_, err := load(t, validConfig+"\ntools:\n  shell:\n    max_output_bytes: 0\n", `{goals: [{id: "a", description: "x"}]}`)
+	if err == nil || !strings.Contains(err.Error(), "max_output_bytes") {
+		t.Fatalf("unbounded shell capture accepted: %v", err)
 	}
 }
 

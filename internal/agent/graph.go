@@ -21,7 +21,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -29,6 +28,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 
 	"github.com/securecodelabs/aiagent-public/internal/config"
+	"github.com/securecodelabs/aiagent-public/internal/safefile"
 	"github.com/securecodelabs/aiagent-public/internal/tools"
 )
 
@@ -212,9 +212,7 @@ func hasDeliverable(goalDir string) bool {
 // deliverableContents returns the trimmed contents of the goal's output.md, or
 // "" when it is missing or empty.
 func deliverableContents(goalDir string) string {
-	// #nosec G304 -- goalDir is the agent's own per-goal working directory under
-	// the configured workspace, not untrusted input.
-	b, err := os.ReadFile(filepath.Join(goalDir, "output.md"))
+	b, err := safefile.ReadFile(filepath.Join(goalDir, "output.md"))
 	if err != nil {
 		return ""
 	}
@@ -256,7 +254,7 @@ func (r *Runner) verifyNode(ctx context.Context, s *goalState) (*goalState, erro
 
 // doneNode marks the goal accepted and captures the answer the summary folds in.
 func (r *Runner) doneNode(_ context.Context, s *goalState) (*goalState, error) {
-	r.log.Info("goal verified complete", "goal", s.goal.ID, "verdict", s.verdict.Reason)
+	r.log.Info("goal verified complete", "goal", s.goal.ID)
 	s.succeeded = true
 	if s.answer != nil {
 		s.doneAnswer = s.answer.Content
@@ -289,7 +287,7 @@ func (r *Runner) deliverableFeedbackNode(ctx context.Context, s *goalState) (*go
 // verifyFeedbackNode handles a rejected attempt: it compacts progress with what
 // the verifier said is still missing.
 func (r *Runner) verifyFeedbackNode(ctx context.Context, s *goalState) (*goalState, error) {
-	r.log.Info("goal not done yet", "goal", s.goal.ID, "reason", s.verdict.Reason)
+	r.log.Info("goal not done yet", "goal", s.goal.ID)
 	note := "A verifier judged this goal NOT complete yet — still missing: " + s.verdict.Reason
 	s.carried = r.summarizeProgress(ctx, s.goal, s.steps, s.carried, note, s.prior)
 	return s, nil

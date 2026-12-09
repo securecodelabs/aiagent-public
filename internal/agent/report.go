@@ -2,12 +2,14 @@ package agent
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/securecodelabs/aiagent-public/internal/config"
+	"github.com/securecodelabs/aiagent-public/internal/safefile"
 )
 
 // renderReport builds the operator-facing findings block: each configured source
@@ -33,14 +35,12 @@ func renderReport(files []config.ReportFile) string {
 // (recursively, sorted, each preceded by its relative name) concatenated —
 // matching how goals may save findings as either a single file or a tree.
 func readFindings(path string) string {
-	info, err := os.Stat(path)
+	info, err := os.Lstat(path)
 	if err != nil {
 		return "" // missing path: nothing recorded there yet
 	}
 	if !info.IsDir() {
-		// #nosec G304 -- path is an operator-configured findings source
-		// (report.files in config.yaml), not untrusted input.
-		data, err := os.ReadFile(path)
+		data, err := safefile.ReadFile(path)
 		if err != nil {
 			return ""
 		}
@@ -49,7 +49,10 @@ func readFindings(path string) string {
 
 	var paths []string
 	_ = filepath.WalkDir(path, func(p string, d os.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
+		if len(paths) >= 1024 {
+			return fs.SkipAll
+		}
+		if err == nil && d.Type().IsRegular() {
 			paths = append(paths, p)
 		}
 		return nil
@@ -58,9 +61,10 @@ func readFindings(path string) string {
 
 	var b strings.Builder
 	for _, p := range paths {
-		// #nosec G304 -- p is a file under the operator-configured findings
-		// directory walked just above, not untrusted input.
-		data, err := os.ReadFile(p)
+		if b.Len() >= safefile.MaxBytes {
+			break
+		}
+		data, err := safefile.ReadFile(p)
 		if err != nil {
 			continue
 		}
@@ -72,7 +76,12 @@ func readFindings(path string) string {
 		if err != nil {
 			rel = p
 		}
-		fmt.Fprintf(&b, "--- %s ---\n%s\n", rel, content)
+		entry := fmt.Sprintf("--- %s ---\n%s\n", rel, content)
+		remaining := safefile.MaxBytes - b.Len()
+		if len(entry) > remaining {
+			entry = entry[:remaining]
+		}
+		b.WriteString(entry)
 	}
 	return strings.TrimSpace(b.String())
 }

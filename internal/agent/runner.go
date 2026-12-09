@@ -17,6 +17,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 
 	"github.com/securecodelabs/aiagent-public/internal/config"
+	"github.com/securecodelabs/aiagent-public/internal/safefile"
 	"github.com/securecodelabs/aiagent-public/internal/workspace"
 )
 
@@ -150,8 +151,8 @@ func (r *Runner) reportFindings(goalID string) {
 // goals. Returns the final assistant answer (with evidence).
 func (r *Runner) achieveGoal(ctx context.Context, goal config.Goal, prior []Result, next *config.Goal) (string, error) {
 	// Give the goal its own directory and point the shell tool's default working
-	// directory at it, so every file the goal creates stays contained there (the
-	// system prompt tells the model to keep all files in its working directory).
+	// directory at it. This organizes goal output; the shell sandbox confines
+	// commands to the shared workspace, not to an individual goal's directory.
 	goalDir := r.goalDir(goal.ID)
 	if goalDir != "" {
 		// A goal with no reuse_output must regenerate fresh each run: clear any
@@ -163,7 +164,7 @@ func (r *Runner) achieveGoal(ctx context.Context, goal config.Goal, prior []Resu
 				return "", fmt.Errorf("goal %q: clear workspace dir: %w", goal.ID, err)
 			}
 		}
-		if err := os.MkdirAll(goalDir, 0o750); err != nil {
+		if err := safefile.MkdirAll(goalDir); err != nil {
 			return "", fmt.Errorf("goal %q: create workspace dir: %w", goal.ID, err)
 		}
 		if r.workdir != nil {
@@ -195,7 +196,7 @@ func (r *Runner) achieveGoal(ctx context.Context, goal config.Goal, prior []Resu
 				return r.summarize(ctx, goal, preserved, transcript, prior, next)
 			}
 			r.log.Info("preserved output failed verification; regenerating",
-				"goal", goal.ID, "path", goal.ReuseOutput, "reason", verdict.Reason)
+				"goal", goal.ID, "path", goal.ReuseOutput)
 		} else {
 			r.log.Info("goal output not present; running normally", "goal", goal.ID, "path", goal.ReuseOutput)
 		}
@@ -207,7 +208,7 @@ func (r *Runner) achieveGoal(ctx context.Context, goal config.Goal, prior []Resu
 			if err := os.RemoveAll(goalDir); err != nil {
 				return "", fmt.Errorf("goal %q: clear stale workspace: %w", goal.ID, err)
 			}
-			if err := os.MkdirAll(goalDir, 0o750); err != nil {
+			if err := safefile.MkdirAll(goalDir); err != nil {
 				return "", fmt.Errorf("goal %q: recreate workspace dir: %w", goal.ID, err)
 			}
 		}
@@ -259,7 +260,7 @@ func (r *Runner) summarizeProgress(ctx context.Context, goal config.Goal, steps 
 		if summary, err := r.analyst.Analyze(ctx, goal, steps, withProgress(prior, goal.ID, carried), &goal); err == nil {
 			return joinNote(strings.TrimSpace(summary), note)
 		} else {
-			r.log.Warn("progress summary failed; keeping the prior summary", "goal", goal.ID, "err", err)
+			r.log.Warn("progress summary failed; keeping the prior summary", "goal", goal.ID)
 		}
 	}
 	return joinNote(strings.TrimSpace(carried), note)
@@ -307,7 +308,7 @@ func (r *Runner) verify(ctx context.Context, goal config.Goal, msgs []*schema.Me
 	if ctx.Err() != nil {
 		return Verdict{}, ctx.Err()
 	}
-	r.log.Warn("verifier failed, treating goal as not done", "goal", goal.ID, "err", err)
+	r.log.Warn("verifier failed, treating goal as not done", "goal", goal.ID)
 	return Verdict{Reason: "verification could not be performed"}, nil
 }
 
@@ -327,7 +328,7 @@ func (r *Runner) summarize(ctx context.Context, goal config.Goal, answer string,
 		if ctx.Err() != nil {
 			return "", ctx.Err() // a real abort, not a best-effort analyst failure
 		}
-		r.log.Warn("analysis failed, carrying the raw answer forward", "goal", goal.ID, "err", err)
+		r.log.Warn("analysis failed, carrying the raw answer forward", "goal", goal.ID)
 		return answer, nil
 	}
 	if strings.TrimSpace(analysis) == "" {
@@ -337,7 +338,7 @@ func (r *Runner) summarize(ctx context.Context, goal config.Goal, answer string,
 		return answer, nil
 	}
 	if err := r.writeAnalysis(goal.ID, analysis); err != nil {
-		r.log.Warn("could not write analysis file", "goal", goal.ID, "err", err)
+		r.log.Warn("could not write analysis file", "goal", goal.ID)
 	}
 	r.log.Info("goal analyzed", "goal", goal.ID)
 	return analysis, nil
@@ -348,10 +349,10 @@ func (r *Runner) writeAnalysis(goalID, analysis string) error {
 	if r.analysisDir == "" {
 		return nil
 	}
-	if err := os.MkdirAll(r.analysisDir, 0o750); err != nil {
+	if err := safefile.MkdirAll(r.analysisDir); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(r.analysisDir, goalID+".md"), []byte(analysis), 0o600)
+	return safefile.WriteFile(filepath.Join(r.analysisDir, goalID+".md"), []byte(analysis))
 }
 
 // lastAssistantMessage returns the last assistant message in steps — the run's

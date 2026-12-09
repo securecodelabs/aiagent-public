@@ -22,7 +22,7 @@ func systemPromptFor(ragActive bool) string {
 }
 
 const systemPromptHead = `You are a general-purpose assistant completing local documentation and data-processing tasks on a Linux host. Available tools:
-- bash: execute a command on the host.
+- bash: execute local commands in an isolated workspace with no network. System tools are read-only; only workspace files persist.
 - duckduckgo_text_search: search the web when the user's task requires it.`
 
 const systemPromptRAGTool = `

@@ -62,7 +62,7 @@ func NewEmbedder(oa config.OpenAI, r config.RAG) (embedding.Embedder, error) {
 // the collection exists (created with vector size rag.embedding_dims and cosine
 // distance if missing), so this is where an unreachable Qdrant surfaces.
 func NewIndexer(ctx context.Context, r config.RAG, emb embedding.Embedder) (*idxqdrant.Indexer, error) {
-	client, err := newClient(r.QdrantURL)
+	client, err := newClient(r)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ func NewIndexer(ctx context.Context, r config.RAG, emb embedding.Embedder) (*idx
 // the first Retrieve rather than here. The result is wrapped to flatten the
 // qdrant retriever's protobuf-encoded metadata into plain Go values.
 func NewRetriever(ctx context.Context, r config.RAG, emb embedding.Embedder) (retriever.Retriever, error) {
-	client, err := newClient(r.QdrantURL)
+	client, err := newClient(r)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func Preflight(ctx context.Context, r config.RAG, emb embedding.Embedder) error 
 	if _, err := emb.EmbedStrings(ctx, []string{"preflight"}); err != nil {
 		return fmt.Errorf("embedding endpoint/model unavailable (is %q loaded at the base_url?): %w", r.EmbeddingModel, err)
 	}
-	client, err := newClient(r.QdrantURL)
+	client, err := newClient(r)
 	if err != nil {
 		return err
 	}
@@ -192,7 +192,7 @@ func Preflight(ctx context.Context, r config.RAG, emb embedding.Embedder) error 
 // can recreate it from scratch (e.g. after changing the embedding model or
 // dimension). Deleting a missing collection is a no-op.
 func DeleteCollection(ctx context.Context, r config.RAG) error {
-	client, err := newClient(r.QdrantURL)
+	client, err := newClient(r)
 	if err != nil {
 		return err
 	}
@@ -207,50 +207,64 @@ func DeleteCollection(ctx context.Context, r config.RAG) error {
 	return client.DeleteCollection(ctx, r.CollectionName)
 }
 
-// newClient builds a Qdrant gRPC client from a host:port (an optional http(s)://
-// scheme is tolerated and stripped; a missing port defaults to Qdrant's gRPC
-// port).
-func newClient(qdrantURL string) (*qdrant.Client, error) {
-	host, port, err := parseHostPort(qdrantURL)
+// ValidateConnection checks authentication and transport before ingest or retrieval.
+func ValidateConnection(r config.RAG) error {
+	_, err := clientConfig(r)
+	return err
+}
+
+func newClient(r config.RAG) (*qdrant.Client, error) {
+	cfg, err := clientConfig(r)
 	if err != nil {
 		return nil, err
 	}
-	client, err := qdrant.NewClient(&qdrant.Config{
-		Host: host,
-		Port: port,
-		// The eino-ext qdrant components pin an older go-client than the servers
-		// users typically run; the version check only logs a noisy warning, so skip
-		// it (the gRPC API is compatible across these minor versions).
-		SkipCompatibilityCheck: true,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("connect to qdrant at %s:%d: %w", host, port, err)
-	}
-	return client, nil
+	return qdrant.NewClient(cfg)
 }
 
-// parseHostPort turns a qdrant_url into a host and port. It accepts a bare
-// host:port, a bare host (defaulting the port), or a full URL with a scheme.
-func parseHostPort(raw string) (string, int, error) {
+func clientConfig(r config.RAG) (*qdrant.Config, error) {
+	if strings.TrimSpace(r.QdrantAPIKey) == "" {
+		return nil, fmt.Errorf("set QDRANT_API_KEY for Qdrant authentication")
+	}
+	host, port, tls, err := parseEndpoint(r.QdrantURL)
+	if err != nil {
+		return nil, err
+	}
+	ip := net.ParseIP(host)
+	if !tls && host != "localhost" && (ip == nil || !ip.IsLoopback()) {
+		return nil, fmt.Errorf("remote Qdrant endpoints require https://")
+	}
+	// The SDK joins host and port with a colon, so IPv6 hosts need brackets.
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	return &qdrant.Config{Host: host, Port: port, APIKey: r.QdrantAPIKey, UseTLS: tls, SkipCompatibilityCheck: true}, nil
+}
+
+// parseEndpoint preserves TLS and rejects credentials, paths, and malformed ports.
+// Errors deliberately omit the input URL because it might contain credentials.
+func parseEndpoint(raw string) (string, int, bool, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
-		return "", 0, fmt.Errorf("empty qdrant url")
+		return "", 0, false, fmt.Errorf("empty Qdrant endpoint")
 	}
-	if strings.Contains(s, "://") {
-		u, err := url.Parse(s)
-		if err != nil {
-			return "", 0, fmt.Errorf("parse qdrant url %q: %w", raw, err)
+	if !strings.Contains(s, "://") {
+		s = "http://" + s
+	}
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
+		u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Path != "" && u.Path != "/") || strings.HasSuffix(u.Host, ":") {
+		return "", 0, false, fmt.Errorf("invalid Qdrant endpoint: use host:port or https://host:port without credentials, path, query, or fragment")
+	}
+	host := strings.ToLower(u.Hostname())
+	if strings.Contains(host, ":") && net.ParseIP(host) == nil {
+		return "", 0, false, fmt.Errorf("invalid Qdrant host")
+	}
+	port := defaultGRPCPort
+	if u.Port() != "" {
+		port, err = strconv.Atoi(u.Port())
+		if err != nil || port < 1 || port > 65535 {
+			return "", 0, false, fmt.Errorf("invalid Qdrant port")
 		}
-		s = u.Host
 	}
-	host, portStr, err := net.SplitHostPort(s)
-	if err != nil {
-		// No explicit port — treat the whole string as the host.
-		return s, defaultGRPCPort, nil
-	}
-	port, err := strconv.Atoi(portStr)
-	if err != nil {
-		return "", 0, fmt.Errorf("invalid qdrant port %q: %w", portStr, err)
-	}
-	return host, port, nil
+	return host, port, u.Scheme == "https", nil
 }

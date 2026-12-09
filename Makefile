@@ -22,19 +22,19 @@ ingest:
 	go build -o $(INGEST) ./cmd/ingest
 	./$(INGEST) --config $(CONFIG) --goals $(GOALS) $(if $(REBUILD),--rebuild,)
 
-# Start a local Qdrant with a named volume so the vector store survives restarts
-# (REST 6333, gRPC 6334). Starts the existing container if it is already created.
+# Loopback-only authenticated Qdrant; preserves the named data volume.
+# On Windows: python scripts/qdrant.py start (selects wslc.exe automatically).
 qdrant:
-	docker start aiagent-qdrant 2>/dev/null || \
-	docker run -d --name aiagent-qdrant -p 6333:6333 -p 6334:6334 -v ragqdrant:/qdrant/storage qdrant/qdrant
+	python3 scripts/qdrant.py start
 
 qdrant-stop:
-	docker rm -f aiagent-qdrant
+	python3 scripts/qdrant.py stop
 
 # -race is cheap here and guards the callback/atomic/context-cancel paths in
 # the paced model and executor; the suite runs race-clean.
 test:
 	go test -race ./...
+	python3 -m unittest discover -s scripts -p "test_*.py"
 
 # Talks to the configured model backend — the local server at openai.base_url
 # (e.g. LM Studio) or a hosted provider when base_url is cleared and a key is set.

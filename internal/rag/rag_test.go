@@ -1,6 +1,7 @@
 package rag
 
 import (
+	"github.com/securecodelabs/aiagent-public/internal/config"
 	"testing"
 
 	"github.com/cloudwego/eino/schema"
@@ -49,7 +50,7 @@ func TestFlattenDocMetaLeavesFlatDocs(t *testing.T) {
 	}
 }
 
-func TestParseHostPort(t *testing.T) {
+func TestParseEndpoint(t *testing.T) {
 	tests := []struct {
 		in       string
 		wantHost string
@@ -63,11 +64,20 @@ func TestParseHostPort(t *testing.T) {
 		{"127.0.0.1:7000", "127.0.0.1", 7000, false},
 		{"  localhost:6334  ", "localhost", 6334, false},
 		{"", "", 0, true},
+		{"localhost:0", "", 0, true},
+		{"localhost:65536", "", 0, true},
+		{"localhost:", "", 0, true},
+		{"https://user:secret@remote:6334", "", 0, true},
+		{"ftp://localhost:6334", "", 0, true},
+		{"https://remote/path", "", 0, true},
+		{"https://remote?key=secret", "", 0, true},
+		{"https://remote#fragment", "", 0, true},
+		{"[::1]:6334", "::1", 6334, false},
 		{"localhost:notaport", "", 0, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.in, func(t *testing.T) {
-			host, port, err := parseHostPort(tt.in)
+			host, port, _, err := parseEndpoint(tt.in)
 			if tt.wantErr {
 				if err == nil {
 					t.Fatalf("parseHostPort(%q) = %s:%d, want error", tt.in, host, port)
@@ -81,5 +91,22 @@ func TestParseHostPort(t *testing.T) {
 				t.Fatalf("parseHostPort(%q) = %s:%d, want %s:%d", tt.in, host, port, tt.wantHost, tt.wantPort)
 			}
 		})
+	}
+}
+
+func TestQdrantAuthenticationAndTLS(t *testing.T) {
+	for _, endpoint := range []string{"localhost:6334", "127.0.0.1:6334", "[::1]:6334", "https://qdrant.example:6334"} {
+		c, err := clientConfig(config.RAG{QdrantURL: endpoint, QdrantAPIKey: "test-key"})
+		if err != nil || c.APIKey != "test-key" {
+			t.Fatalf("authentication not configured for %s: %v", endpoint, err)
+		}
+		if (endpoint == "https://qdrant.example:6334") != c.UseTLS {
+			t.Fatal("TLS scheme not preserved")
+		}
+	}
+	for _, r := range []config.RAG{{QdrantURL: "localhost:6334"}, {QdrantURL: "http://qdrant.example:6334", QdrantAPIKey: "test-key"}, {QdrantURL: "192.0.2.1:6334", QdrantAPIKey: "test-key"}} {
+		if _, err := clientConfig(r); err == nil {
+			t.Fatal("unsafe connection accepted")
+		}
 	}
 }

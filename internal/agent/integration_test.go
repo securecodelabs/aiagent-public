@@ -93,7 +93,8 @@ func TestIntegrationRunnerAchievesGoal(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
-	target := filepath.Join(t.TempDir(), "proof.txt")
+	cfg.Agent.WorkspaceDir = t.TempDir()
+	target := filepath.Join(cfg.Agent.WorkspaceDir, "proof-file", "proof.txt")
 	goal := config.Goal{
 		ID:              "proof-file",
 		Description:     "Create the file " + target + " containing exactly the text 'integration ok'",
@@ -111,16 +112,15 @@ func TestIntegrationRunnerAchievesGoal(t *testing.T) {
 		t.Fatal(err)
 	}
 	verifierModel = llm.NewPacedModel(verifierModel, cfg.Agent.LLMCallPause, cfg.Agent.MaxRateLimitRetries, logger)
-	cfg.Agent.WorkspaceDir = t.TempDir() // isolate the goal's files under a temp dir
 	workdir := &workspace.Dir{}
-	shellTool, err := tools.NewShellTool(cfg.Tools.Shell, workdir)
+	shellTool, err := tools.NewShellTool(cfg.Tools.Shell, cfg.Agent.WorkspaceDir, workdir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The search tool is left out on purpose: the goal doesn't need the web,
 	// and DuckDuckGo availability shouldn't fail an OpenAI integration test.
 	executor, err := agent.NewExecutor(ctx, execModel, []tool.BaseTool{shellTool},
-		cfg.Agent.MaxSteps, observability.NewCallbackHandler(logger, 300))
+		cfg.Agent.MaxSteps, observability.NewCallbackHandler(logger))
 	if err != nil {
 		t.Fatal(err)
 	}

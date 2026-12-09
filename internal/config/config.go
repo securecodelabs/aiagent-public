@@ -149,8 +149,10 @@ type Report struct {
 type RAG struct {
 	Enabled bool `mapstructure:"enabled"`
 	// QdrantURL is the Qdrant gRPC endpoint (host:port, e.g. localhost:6334).
-	// A scheme (http://) is tolerated and stripped when the client is built.
+	// Remote endpoints require https://; plaintext is limited to loopback.
 	QdrantURL string `mapstructure:"qdrant_url"`
+	// Prefer QDRANT_API_KEY over storing credentials in YAML.
+	QdrantAPIKey string `mapstructure:"qdrant_api_key"`
 	// CollectionName is the Qdrant collection holding the corpus chunks.
 	CollectionName string `mapstructure:"collection_name"`
 	// EmbeddingModel is the embedding model served by the OpenAI-compatible
@@ -281,6 +283,9 @@ func Load(configPath, goalsPath string) (*Config, error) {
 		return nil, err
 	}
 
+	if err := v.BindEnv("rag.qdrant_api_key", "QDRANT_API_KEY"); err != nil {
+		return nil, err
+	}
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("unmarshal config: %w", err)
@@ -338,6 +343,9 @@ func (c *Config) validate() error {
 	}
 	if c.Tools.Shell.Timeout <= 0 {
 		return errors.New("tools.shell.timeout must be > 0 (a non-positive timeout makes every command time out instantly)")
+	}
+	if c.Tools.Shell.MaxOutputBytes <= 0 {
+		return errors.New("tools.shell.max_output_bytes must be > 0")
 	}
 	if c.Tools.Search.Timeout <= 0 {
 		return errors.New("tools.search.timeout must be > 0")
@@ -421,6 +429,9 @@ func (r RAG) validate() error {
 				return fmt.Errorf("rag.sources[%d]: subdir must be a relative path within the repo (no leading %q or %q)", i, "/", "..")
 			}
 		}
+	}
+	if strings.TrimSpace(r.QdrantAPIKey) == "" {
+		return errors.New("set QDRANT_API_KEY when rag.enabled is true")
 	}
 	return nil
 }
