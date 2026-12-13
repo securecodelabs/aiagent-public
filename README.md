@@ -130,11 +130,13 @@ GitHub-hosted CI runs on pushes to `main` and pull requests. It includes local
 checks, staticcheck, gosec, and govulncheck. Every external GitHub Action is pinned
 to a commit SHA, and checkouts do not persist Git credentials.
 
-Renovate runs weekly or manually using the repository's `GITHUB_TOKEN` and a pinned
-action and engine version. The repository must allow GitHub Actions to create pull
-requests. Pull requests created with this token do not automatically trigger
-another workflow; explicitly arrange CI validation before merging them. No
-automatic merge is configured. Review the scheduled workflow results before relying on dependency updates.
+Renovate checks Go modules, GitHub Actions and pinned Go tools every Monday at
+06:00 UTC. You can also run it manually from the Actions tab. The repository
+must allow GitHub Actions to create pull requests with `GITHUB_TOKEN`.
+
+Review the changes on each Renovate PR. If CI is waiting for approval, select
+**Approve workflows to run** on the PR. Merge manually after required checks pass.
+See [GitHub's workflow token documentation](https://docs.github.com/en/actions/concepts/security/github_token).
 
 For an authorized release, push a new `vX.Y.Z` tag. GitHub Actions runs CI and publishes the release. Downloads are GitHub's source archives.
 

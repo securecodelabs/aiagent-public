@@ -6,9 +6,7 @@ name: Renovate
 # and manual runs must still be allowed to create update branches.
 #
 # Uses the built-in GITHUB_TOKEN, so no PAT or extra secret is required.
-# Caveat: PRs opened with GITHUB_TOKEN do not trigger the CI workflow (GitHub
-# blocks workflow-from-workflow recursion). To run checks on a Renovate PR,
-# close and reopen it, or push an empty commit.
+# Review the diff and approve pending CI runs on the Renovate PR before merging.
 
 on:
   schedule:
