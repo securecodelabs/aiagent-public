@@ -135,8 +135,7 @@ requests. Pull requests created with this token do not automatically trigger
 another workflow; explicitly arrange CI validation before merging them. No
 automatic merge is configured. Review the scheduled workflow results before relying on dependency updates.
 
-There is no automatic release or publication workflow. Preparing, testing, or
-pushing source does not publish binaries or create a release.
+For an authorized release, push a new `vX.Y.Z` tag. GitHub Actions runs CI and publishes the release. Downloads are GitHub's source archives.
 
 ## License
 
