@@ -23,8 +23,9 @@ directory outside the workspace. All goals share that workspace; keep it limited
 to task data, without credentials, sockets, nested mounts, or unrelated files.
 
 Output capture is bounded in memory per stream. Host-side artifact readers and
-analysis writers reject symlinks, including parent-directory links; artifact reads
-are capped at 1 MiB. Diagnostic callbacks log lifecycle metadata, excluding tool
+analysis writers require regular files with a single hard link. They reject
+symlinks in the file path, including parent directories. Artifact reads are
+capped at 1 MiB. Diagnostic callbacks log lifecycle metadata, excluding tool
 arguments, results, model verdict text, and raw provider errors. Reports and model
 requests deliberately contain task content: review goals and data before use.
 
