@@ -14,9 +14,13 @@ func TestRejectsLinksAndSpecialFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	link := filepath.Join(root, "link")
+	hardlink := filepath.Join(root, "hardlink")
 	parent := filepath.Join(root, "parent")
 	fifo := filepath.Join(root, "pipe")
 	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(target, hardlink); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(outside, parent); err != nil {
@@ -25,7 +29,7 @@ func TestRejectsLinksAndSpecialFiles(t *testing.T) {
 	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{link, filepath.Join(parent, "private"), fifo} {
+	for _, path := range []string{link, hardlink, filepath.Join(parent, "private"), fifo} {
 		if _, err := ReadFile(path); err == nil {
 			t.Fatalf("read unsafe path %s", path)
 		}

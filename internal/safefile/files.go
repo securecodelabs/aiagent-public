@@ -62,10 +62,14 @@ func open(path string, flags int) (*os.File, error) {
 		return nil, err
 	}
 	f := os.NewFile(uintptr(fd), path)
-	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() {
+	var stat syscall.Stat_t
+	if err := syscall.Fstat(fd, &stat); err != nil {
 		_ = f.Close()
-		return nil, errors.New("artifact must be a regular file")
+		return nil, err
+	}
+	if stat.Mode&syscall.S_IFMT != syscall.S_IFREG || stat.Nlink != 1 {
+		_ = f.Close()
+		return nil, errors.New("artifact must be a regular file with a single link")
 	}
 	return f, nil
 }
