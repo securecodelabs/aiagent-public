@@ -3,13 +3,13 @@ package llm
 import (
 	"context"
 	"errors"
+	"math"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 )
 
-var retryAfterSecondsRE = regexp.MustCompile(`(?i)please try again in\s+([0-9]+(?:\.[0-9]+)?)s`)
+var retryAfterRE = regexp.MustCompile(`please try again in\s+([0-9]+(?:\.[0-9]+)?(?:ms|s))\b`)
 
 // status429RE matches 429 only as a standalone token, so a token count, port, or
 // request id that merely contains "429" (e.g. "requested 129429 tokens", ":4291",
@@ -17,22 +17,21 @@ var retryAfterSecondsRE = regexp.MustCompile(`(?i)please try again in\s+([0-9]+(
 var status429RE = regexp.MustCompile(`\b429\b`)
 
 // parseRateLimitBackoff reports whether err is a rate-limit (HTTP 429) error and,
-// if so, how long to wait before retrying. It honors the provider's
-// "please try again in Xs" hint plus a small buffer, and falls back to 2s when
-// no explicit hint is present.
+// if so, how long to wait before retrying. Honor hints in seconds or
+// milliseconds plus a small buffer, falling back to 2s for invalid hints.
 func parseRateLimitBackoff(err error) (time.Duration, bool) {
 	if err == nil {
 		return 0, false
 	}
-	msg := err.Error()
-	lower := strings.ToLower(msg)
+	lower := strings.ToLower(err.Error())
 	if !status429RE.MatchString(lower) && !strings.Contains(lower, "rate limit") {
 		return 0, false
 	}
 
-	if m := retryAfterSecondsRE.FindStringSubmatch(msg); len(m) == 2 {
-		if seconds, perr := strconv.ParseFloat(m[1], 64); perr == nil && seconds > 0 {
-			return time.Duration(seconds*float64(time.Second)) + 250*time.Millisecond, true
+	const buffer = 250 * time.Millisecond
+	if m := retryAfterRE.FindStringSubmatch(lower); len(m) == 2 {
+		if delay, err := time.ParseDuration(m[1]); err == nil && delay > 0 && delay <= math.MaxInt64-buffer {
+			return delay + buffer, true
 		}
 	}
 

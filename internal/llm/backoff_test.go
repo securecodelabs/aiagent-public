@@ -57,15 +57,19 @@ func TestParseRateLimitBackoff429IsToken(t *testing.T) {
 	}
 }
 
-func TestParseRateLimitBackoffMillisUsesFallback(t *testing.T) {
-	// The regex matches only "<num>s"; a millisecond hint doesn't match and
-	// falls through to the flat 2s fallback (which safely over-waits).
-	backoff, ok := parseRateLimitBackoff(fmt.Errorf("429 rate limit; please try again in 500ms"))
-	if !ok {
-		t.Fatal("expected rate-limit detection")
-	}
-	if backoff != 2*time.Second {
-		t.Fatalf("backoff = %v, want the 2s fallback", backoff)
+func TestRateLimitDelayHints(t *testing.T) {
+	for hint, want := range map[string]time.Duration{
+		"500ms":                 750 * time.Millisecond,
+		"3500MS":                3750 * time.Millisecond,
+		"0s":                    2 * time.Second,
+		"10seconds":             2 * time.Second,
+		"9223372036.854775807s": 2 * time.Second,
+		"99999999999999999s":    2 * time.Second,
+	} {
+		got, ok := parseRateLimitBackoff(fmt.Errorf("429 rate limit. Please try again in %s.", hint))
+		if !ok || got != want {
+			t.Errorf("hint %q gave %v, %v, want %v, true", hint, got, ok, want)
+		}
 	}
 }
 
