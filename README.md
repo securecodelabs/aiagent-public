@@ -112,9 +112,10 @@ environment rather than command arguments. Container administrators can inspect
 container environment values. `make qdrant-stop` removes only its managed container
 and preserves the `ragqdrant` data volume.
 
-An existing container with missing authentication, different credentials, an older
-image, or non-loopback ports is refused. Inspect it, back up needed data, and remove
-only its container explicitly before recreating it with the helper; do not delete
+The helper checks for the writable `ragqdrant` volume at `/qdrant/storage` before
+restarting or removing a container. It also refuses to restart a container with
+missing authentication, different credentials, an older image, or non-loopback
+ports. Inspect it and back up needed data before removing the container. Keep
 the data volume. Remote Qdrant endpoints must use `https://host:6334` with a trusted
 TLS certificate and an API key. Plaintext is accepted only for loopback endpoints.
 

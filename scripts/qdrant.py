@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -29,10 +30,25 @@ def invoke(engine, args, env=None):
 
 def inspect_existing(engine):
     listing = invoke(engine, ["container", "ls", "--all", "--format", "json"])
-    names = [json.loads(line).get("Names", "") for line in listing.splitlines() if line.strip()]
+    names = [json.loads(line)["Names"] for line in listing.splitlines() if line.strip()]
     if NAME not in names:
         return None
-    return json.loads(invoke(engine, ["inspect", "--type", "container", NAME]))[0]
+    info, = json.loads(invoke(engine, ["inspect", "--type", "container", NAME]))
+    # Use the inspected ID for mutations in case another container takes the name.
+    if (info["Name"] not in (NAME, "/" + NAME)
+            or not re.fullmatch(r"[0-9a-f]{64}", info["Id"])):
+        raise RuntimeError("invalid container identity")
+    return info
+
+
+def managed_storage(info):
+    mounts = [m for m in info.get("Mounts", []) if m["Destination"] == "/qdrant/storage"]
+    if len(mounts) != 1:
+        return False
+    mount = mounts[0]
+    # Docker uses RW and WSL Containers uses ReadWrite.
+    return (mount.get("Type") == "volume" and mount.get("Name") == VOLUME
+            and mount.get("RW", mount.get("ReadWrite")) is True)
 
 
 def validate_existing(info, key):
@@ -42,10 +58,12 @@ def validate_existing(info, key):
     if bindings is None:
         bindings = info.get("Ports", {})
     expected = {p: [{"HostIp": "127.0.0.1", "HostPort": host}] for p, host in PORTS.items()}
-    env = dict(item.split("=", 1) for item in cfg.get("Env", []) if "=" in item)
+    env = cfg.get("Env", [])
+    keys = [item for item in env if item.startswith(SERVER_KEY + "=")]
     if (cfg.get("Labels", {}).get(LABEL) != "1" or cfg.get("Image") != IMAGE
-            or bindings != expected or env.get(SERVER_KEY) != key
-            or env.get("QDRANT__SERVICE__READ_ONLY_API_KEY")
+            or bindings != expected or keys != [SERVER_KEY + "=" + key]
+            or any(item.startswith("QDRANT__SERVICE__READ_ONLY_API_KEY=") for item in env)
+            or not managed_storage(info)
             or info.get("HostConfig", {}).get("NetworkMode") == "host"):
         raise RuntimeError("existing Qdrant is not managed with these security settings; "
                            "inspect and remove its container explicitly, preserving ragqdrant, then retry")
@@ -53,12 +71,12 @@ def validate_existing(info, key):
 
 def start(engine):
     key = os.environ.get("QDRANT_API_KEY", "")
-    if len(key) < 32 or not key.isascii() or any(ch.isspace() for ch in key):
-        raise RuntimeError("set QDRANT_API_KEY to a random ASCII key of at least 32 characters without whitespace")
+    if not re.fullmatch(r"[!-~]{32,}", key):
+        raise RuntimeError("set QDRANT_API_KEY to at least 32 random printable ASCII characters without spaces")
     existing = inspect_existing(engine)
     if existing is not None:
         validate_existing(existing, key)
-        invoke(engine, ["start", NAME])
+        invoke(engine, ["start", existing["Id"]])
     else:
         env = os.environ.copy()
         env[SERVER_KEY] = key
@@ -77,9 +95,10 @@ def stop(engine):
     if existing is None:
         print("Qdrant is already stopped.")
         return
-    if existing.get("Config", {}).get("Labels", {}).get(LABEL) != "1":
+    if (existing.get("Config", {}).get("Labels", {}).get(LABEL) != "1"
+            or not managed_storage(existing)):
         raise RuntimeError("refusing to remove an unmanaged container; inspect it explicitly first")
-    invoke(engine, ["rm", "--force", NAME])
+    invoke(engine, ["rm", "--force", existing["Id"]])
     print("Qdrant container removed; the ragqdrant data volume is preserved.")
 
 
@@ -90,7 +109,7 @@ def main():
     args = parser.parse_args()
     try:
         (start if args.action == "start" else stop)(args.engine)
-    except (RuntimeError, ValueError, KeyError) as exc:
+    except (RuntimeError, ValueError, KeyError, TypeError, AttributeError) as exc:
         # Only our fixed RuntimeError messages are safe to display.
         print(str(exc) if isinstance(exc, RuntimeError) else "invalid container metadata", file=sys.stderr)
         return 1
