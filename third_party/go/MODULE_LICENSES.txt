@@ -1169,7 +1169,7 @@ LICENSE-APACHE
    END OF TERMS AND CONDITIONS
 
 ========================================================================
-github.com/cloudwego/eino v0.9.12
+github.com/cloudwego/eino v0.9.23
 LICENSE-APACHE
 
                                  Apache License
@@ -1350,7 +1350,7 @@ LICENSE-APACHE
    END OF TERMS AND CONDITIONS
 
 ========================================================================
-github.com/cloudwego/eino-ext/components/embedding/openai v0.0.0-20260715135811-0910e2add6ed
+github.com/cloudwego/eino-ext/components/embedding/openai v0.0.0-20261130133737-03db0f5c5bdf
 LICENSE
 
                                  Apache License
@@ -1531,7 +1531,7 @@ LICENSE
    END OF TERMS AND CONDITIONS
 
 ========================================================================
-github.com/cloudwego/eino-ext/components/indexer/qdrant v0.0.0-20260715135811-0910e2add6ed
+github.com/cloudwego/eino-ext/components/indexer/qdrant v0.0.0-20261130133737-03db0f5c5bdf
 LICENSE
 
                                  Apache License
@@ -1893,7 +1893,7 @@ LICENSE-APACHE
    END OF TERMS AND CONDITIONS
 
 ========================================================================
-github.com/cloudwego/eino-ext/components/retriever/qdrant v0.0.0-20260715135811-0910e2add6ed
+github.com/cloudwego/eino-ext/components/retriever/qdrant v0.0.0-20261130133737-03db0f5c5bdf
 LICENSE
 
                                  Apache License
@@ -2074,7 +2074,7 @@ LICENSE
    END OF TERMS AND CONDITIONS
 
 ========================================================================
-github.com/cloudwego/eino-ext/components/tool/duckduckgo/v2 v2.0.0-20260707093537-4921614ba2e8
+github.com/cloudwego/eino-ext/components/tool/duckduckgo/v2 v2.0.0-20261130133737-03db0f5c5bdf
 LICENSE
 
                                  Apache License
@@ -3419,7 +3419,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
-github.com/qdrant/go-client v1.15.2
+github.com/qdrant/go-client v1.20.5
 LICENSE
 
                                  Apache License
@@ -3610,7 +3610,7 @@ LICENSE
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
 
-   Copyright [yyyy] [name of copyright owner]
+   Copyright 2026 Qdrant Solutions GmbH
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -3649,7 +3649,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-github.com/sirupsen/logrus v1.9.3
+github.com/sirupsen/logrus v1.9.4
 LICENSE
 
 The MIT License (MIT)
@@ -4275,7 +4275,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-go.yaml.in/yaml/v3 v3.0.4
+go.yaml.in/yaml/v3 v3.0.5
 LICENSE
 
 
@@ -4330,7 +4330,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ========================================================================
-go.yaml.in/yaml/v3 v3.0.4
+go.yaml.in/yaml/v3 v3.0.5
 NOTICE
 
 Copyright 2011-2016 Canonical Ltd.
@@ -4466,7 +4466,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ========================================================================
-golang.org/x/net v0.64.0
+golang.org/x/net v0.65.0
 LICENSE
 
 Copyright 2009 The Go Authors.
@@ -4498,7 +4498,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
-golang.org/x/net v0.64.0
+golang.org/x/net v0.65.0
 PATENTS
 
 Additional IP Rights Grant (Patents)
@@ -4525,7 +4525,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ========================================================================
-golang.org/x/sys v0.50.0
+golang.org/x/sys v0.51.0
 LICENSE
 
 Copyright 2009 The Go Authors.
@@ -4557,7 +4557,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
-golang.org/x/sys v0.50.0
+golang.org/x/sys v0.51.0
 PATENTS
 
 Additional IP Rights Grant (Patents)
@@ -4584,7 +4584,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ========================================================================
-golang.org/x/text v0.44.0
+golang.org/x/text v0.45.0
 LICENSE
 
 Copyright 2009 The Go Authors.
@@ -4616,7 +4616,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
-golang.org/x/text v0.44.0
+golang.org/x/text v0.45.0
 PATENTS
 
 Additional IP Rights Grant (Patents)
@@ -4643,7 +4643,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ========================================================================
-google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1
+google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459
 LICENSE
 
 
@@ -4850,7 +4850,7 @@ LICENSE
    limitations under the License.
 
 ========================================================================
-google.golang.org/grpc v1.85.1
+google.golang.org/grpc v1.86.0
 LICENSE
 
 
@@ -5057,7 +5057,7 @@ LICENSE
    limitations under the License.
 
 ========================================================================
-google.golang.org/grpc v1.85.1
+google.golang.org/grpc v1.86.0
 NOTICE.txt
 
 Copyright 2014 gRPC authors.

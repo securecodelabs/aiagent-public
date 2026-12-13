@@ -99,7 +99,7 @@
   },
   {
     "module": "github.com/cloudwego/eino",
-    "version": "v0.9.12",
+    "version": "v0.9.23",
     "notices": [
       {
         "file": "LICENSE-APACHE",
@@ -109,7 +109,7 @@
   },
   {
     "module": "github.com/cloudwego/eino-ext/components/embedding/openai",
-    "version": "v0.0.0-20260715135811-0910e2add6ed",
+    "version": "v0.0.0-20261130133737-03db0f5c5bdf",
     "notices": [
       {
         "file": "LICENSE",
@@ -119,7 +119,7 @@
   },
   {
     "module": "github.com/cloudwego/eino-ext/components/indexer/qdrant",
-    "version": "v0.0.0-20260715135811-0910e2add6ed",
+    "version": "v0.0.0-20261130133737-03db0f5c5bdf",
     "notices": [
       {
         "file": "LICENSE",
@@ -140,7 +140,7 @@
   },
   {
     "module": "github.com/cloudwego/eino-ext/components/retriever/qdrant",
-    "version": "v0.0.0-20260715135811-0910e2add6ed",
+    "version": "v0.0.0-20261130133737-03db0f5c5bdf",
     "notices": [
       {
         "file": "LICENSE",
@@ -150,7 +150,7 @@
   },
   {
     "module": "github.com/cloudwego/eino-ext/components/tool/duckduckgo/v2",
-    "version": "v2.0.0-20260707093537-4921614ba2e8",
+    "version": "v2.0.0-20261130133737-03db0f5c5bdf",
     "notices": [
       {
         "file": "LICENSE",
@@ -341,11 +341,11 @@
   },
   {
     "module": "github.com/qdrant/go-client",
-    "version": "v1.15.2",
+    "version": "v1.20.5",
     "notices": [
       {
         "file": "LICENSE",
-        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        "sha256": "210b508429e913d9de5301f90508bc2cbf5b2281de5b45e607c04d58f0f3bd8f"
       }
     ]
   },
@@ -361,7 +361,7 @@
   },
   {
     "module": "github.com/sirupsen/logrus",
-    "version": "v1.9.3",
+    "version": "v1.9.4",
     "notices": [
       {
         "file": "LICENSE",
@@ -471,7 +471,7 @@
   },
   {
     "module": "go.yaml.in/yaml/v3",
-    "version": "v3.0.4",
+    "version": "v3.0.5",
     "notices": [
       {
         "file": "LICENSE",
@@ -513,7 +513,7 @@
   },
   {
     "module": "golang.org/x/net",
-    "version": "v0.64.0",
+    "version": "v0.65.0",
     "notices": [
       {
         "file": "LICENSE",
@@ -527,7 +527,7 @@
   },
   {
     "module": "golang.org/x/sys",
-    "version": "v0.50.0",
+    "version": "v0.51.0",
     "notices": [
       {
         "file": "LICENSE",
@@ -541,7 +541,7 @@
   },
   {
     "module": "golang.org/x/text",
-    "version": "v0.44.0",
+    "version": "v0.45.0",
     "notices": [
       {
         "file": "LICENSE",
@@ -555,7 +555,7 @@
   },
   {
     "module": "google.golang.org/genproto/googleapis/rpc",
-    "version": "v0.0.0-20260817212433-ac3dfec99bb1",
+    "version": "v0.0.0-20260921155816-b14227669459",
     "notices": [
       {
         "file": "LICENSE",
@@ -565,7 +565,7 @@
   },
   {
     "module": "google.golang.org/grpc",
-    "version": "v1.85.1",
+    "version": "v1.86.0",
     "notices": [
       {
         "file": "LICENSE",
