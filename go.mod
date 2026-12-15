@@ -3,7 +3,7 @@ module github.com/securecodelabs/aiagent-public
 go 1.26.12
 
 require (
-	github.com/cloudwego/eino v0.9.23
+	github.com/cloudwego/eino v0.9.24
 	github.com/cloudwego/eino-ext/components/embedding/openai v0.0.0-20261130133737-03db0f5c5bdf
 	github.com/cloudwego/eino-ext/components/indexer/qdrant v0.0.0-20261130133737-03db0f5c5bdf
 	github.com/cloudwego/eino-ext/components/model/openai v0.1.13
